@@ -3,10 +3,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { getSdks } from '@/firebase';
-import { initializeApp, getApps } from 'firebase/app';
-import { firebaseConfig } from '@/firebase/config';
+import { getFirestore } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { headers } from 'next/headers';
+import { getApp, getApps, initializeApp } from 'firebase/app';
+import { firebaseConfig } from '@/firebase/config';
+import { getAuth } from 'firebase/auth';
 
 // This is a server-side action. We need to initialize the admin SDK to interact with Firestore.
 function getFirebaseInstances() {
@@ -15,24 +17,34 @@ function getFirebaseInstances() {
     initializeApp(firebaseConfig);
   }
   const app = getApps()[0];
-  const { firestore } = getSdks(app);
+  const firestore = getFirestore(app);
   const storage = getStorage(app);
-  return { firestore, storage };
+  const auth = getAuth(app);
+  return { firestore, storage, auth };
 }
 
 
-export async function saveEntry(formData: FormData, userId: string) {
+export async function saveEntry(prevState: any, formData: FormData) {
+  const { firestore, storage, auth } = getFirebaseInstances();
+  
+  // This is a temporary workaround to get the user from the client
+  // In a real app, you'd get this from the session
+  const headersList = headers();
+  const userId = headersList.get('x-user-id');
+
+
+  if (!userId) {
+    return { success: false, error: "User not authenticated." };
+  }
+
   const plantName = formData.get('plantName') as string;
   const notes = formData.get('notes') as string;
   const photo = formData.get('photo') as File;
   
-  if (!plantName || !notes || !userId || !photo || photo.size === 0) {
-    console.error("Missing fields, userId or photo");
-    // In a real app, you might want to throw an error here.
+  if (!plantName || !notes || !photo || photo.size === 0) {
     return { success: false, error: "Missing required fields." };
   }
   
-  const { firestore, storage } = getFirebaseInstances();
 
   try {
     // 1. Upload photo to Cloud Storage
@@ -42,13 +54,13 @@ export async function saveEntry(formData: FormData, userId: string) {
     const photoUrl = await getDownloadURL(uploadResult.ref);
 
     // 2. Save entry to Firestore
-    const docRef = await addDoc(collection(firestore, "users", userId, "gardenEntries"), {
+    await addDoc(collection(firestore, "users", userId, "gardenEntries"), {
       plantName,
       notes,
       photoUrl,
       createdDate: serverTimestamp(),
     });
-    console.log("Document written with ID: ", docRef.id);
+    
   } catch (e) {
     console.error("Error adding document: ", e);
     // Handle the error appropriately
@@ -56,5 +68,5 @@ export async function saveEntry(formData: FormData, userId: string) {
   }
 
   revalidatePath('/');
-  return { success: true };
+  return { success: true, message: `Entry for "${plantName}" has been saved.` };
 }

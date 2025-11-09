@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Header } from '@/components/header';
@@ -29,8 +30,8 @@ export default function Home() {
     );
   }, [user?.uid, firestore]);
 
-  const { data: entries, isLoading } = useCollection<Omit<JournalEntry, 'id'>>(entriesCollection);
-
+  const { data: entries, isLoading, error } = useCollection<Omit<JournalEntry, 'id'>>(entriesCollection);
+  
   if (isUserLoading || !user) {
     return (
       <div className="flex items-center justify-center min-h-screen">

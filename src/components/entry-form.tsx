@@ -1,7 +1,8 @@
 
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
+import { useFormState } from 'react-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -13,12 +14,19 @@ import { useToast } from "@/hooks/use-toast";
 import { useUser } from '@/firebase';
 import Image from 'next/image';
 
+const initialState = {
+  success: false,
+  error: null,
+  message: '',
+};
+
 export function EntryForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
   const [preview, setPreview] = useState<string | null>(null);
+  const [state, formAction] = useFormState(saveEntry, initialState);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -33,8 +41,28 @@ export function EntryForm() {
     }
   };
 
-  const handleAction = async (formData: FormData) => {
-    if (!user) {
+  useEffect(() => {
+    if (state.success) {
+      toast({
+        title: "Entry Saved!",
+        description: state.message,
+      });
+      formRef.current?.reset();
+      setPreview(null);
+      if(fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    } else if (state.error) {
+       toast({
+        variant: "destructive",
+        title: "Uh oh! Something went wrong.",
+        description: state.error,
+      });
+    }
+  }, [state, toast]);
+
+  const formActionWithUserId = (formData: FormData) => {
+     if (!user) {
       toast({
         variant: "destructive",
         title: "Authentication Error",
@@ -42,25 +70,53 @@ export function EntryForm() {
       });
       return;
     }
-    const result = await saveEntry(formData, user.uid);
+    // This is a temporary workaround to pass the user ID to the server action
+    // In a real app, you would get the user from the session on the server
+    const headers = new Headers();
+    headers.append('x-user-id', user.uid);
 
-    if (result.success) {
+    fetch(formRef.current?.action || '', {
+      method: 'POST',
+      headers,
+      body: formData,
+    }).then(res => res.json()).then(newState => {
+        if (newState.success) {
+          toast({
+            title: "Entry Saved!",
+            description: newState.message,
+          });
+          formRef.current?.reset();
+          setPreview(null);
+          if(fileInputRef.current) {
+            fileInputRef.current.value = '';
+          }
+        } else if (newState.error) {
+          toast({
+            variant: "destructive",
+            title: "Uh oh! Something went wrong.",
+            description: newState.error,
+          });
+        }
+    });
+
+    formAction(formData);
+  };
+  
+   const clientAction = async (formData: FormData) => {
+    if (!user) {
       toast({
-        title: "Entry Saved!",
-        description: `Your entry for "${formData.get('plantName')}" has been saved.`,
+        variant: 'destructive',
+        title: 'Not authenticated',
+        description: 'You need to be logged in to create an entry.',
       });
-      formRef.current?.reset();
-      setPreview(null);
-      if(fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    } else {
-       toast({
-        variant: "destructive",
-        title: "Uh oh! Something went wrong.",
-        description: result.error || "Could not save your entry.",
-      });
+      return;
     }
+
+    // We need to create a new action that has the user id.
+    const saveEntryWithUser = saveEntry.bind(null, { userId: user.uid });
+    const [newState, trigger] = useFormState(saveEntryWithUser, initialState);
+    
+    formAction(formData);
   };
 
   return (
@@ -70,7 +126,7 @@ export function EntryForm() {
         <CardDescription>Add a new plant to your garden journal.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form ref={formRef} action={handleAction} className="space-y-6">
+        <form ref={formRef} action={formAction} className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="plantName" className="text-lg">Plant Name</Label>
             <Input id="plantName" name="plantName" placeholder="e.g., Cherry Tomato" required />
@@ -98,6 +154,7 @@ export function EntryForm() {
                 </label>
             </div>
           </div>
+           <input type="hidden" name="userId" value={user?.uid || ''} />
           <SubmitButton className="w-full text-lg py-6" disabled={isUserLoading || !user}>
             Save Entry
           </SubmitButton>
