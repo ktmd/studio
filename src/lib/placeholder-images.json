@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "1",
+      "description": "Tomato Plant",
+      "imageUrl": "https://images.unsplash.com/photo-1597338684959-a73136a8be13?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHx0b21hdG8lMjBwbGFudHxlbnwwfHx8fDE3NjI2NTAwMTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "tomato plant"
+    },
+    {
+      "id": "2",
+      "description": "Succulent",
+      "imageUrl": "https://images.unsplash.com/photo-1619578977011-25e9ba052e32?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxzdWNjdWxlbnQlMjBwbGFudHxlbnwwfHx8fDE3NjI2NTIxMzZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "succulent plant"
+    },
+    {
+      "id": "3",
+      "description": "Marigold Flowers",
+      "imageUrl": "https://images.unsplash.com/photo-1620005807545-2e08850d6591?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxtYXJpZ29sZCUyMGZsb3dlcnN8ZW58MHx8fHwxNzYyNjYwNjY1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "marigold flowers"
+    },
+    {
+      "id": "4",
+      "description": "Rosemary Herb",
+      "imageUrl": "https://images.unsplash.com/photo-1582745741856-1a5d68158ba3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxyb3NlbWFyeSUyMGhlcmJ8ZW58MHx8fHwxNzYyNjYwNjY1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "rosemary herb"
+    }
+  ]
 }
