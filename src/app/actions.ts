@@ -2,48 +2,51 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import type { JournalEntry } from '@/lib/types'
-import { PlaceHolderImages } from '@/lib/placeholder-images'
-import { toast } from '@/hooks/use-toast'
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { getSdks } from '@/firebase';
+import { initializeApp, getApps } from 'firebase/app';
+import { firebaseConfig } from '@/firebase/config';
 
-// In a real application, this would be a database.
-const initialJournalEntries: JournalEntry[] = PlaceHolderImages.map(p => ({
-  id: p.id,
-  plantName: p.description,
-  notes: `This ${p.description.toLowerCase()} is thriving in the morning sun. Remember to water every two days.`,
-  imageUrl: p.imageUrl,
-  imageHint: p.imageHint,
-}));
-
-let journalEntries: JournalEntry[] = [...initialJournalEntries];
-
-export async function getEntries(): Promise<JournalEntry[]> {
-  // Add a delay to simulate network latency
-  await new Promise(resolve => setTimeout(resolve, 500));
-  return Promise.resolve(journalEntries);
+// This is a server-side action. We need to initialize the admin SDK to interact with Firestore.
+function getFirestoreInstance() {
+  // Ensure Firebase is initialized
+  if (!getApps().length) {
+    initializeApp(firebaseConfig);
+  }
+  // We can't use the client-side `useFirestore` hook here.
+  // We need to get the firestore instance for the server.
+  // The SDKs are initialized and memoized in the firebase/index.ts file, 
+  // but those are for the client.
+  const { firestore } = getSdks(getApps()[0]);
+  return firestore;
 }
 
-export async function saveEntry(formData: FormData) {
+
+export async function saveEntry(formData: FormData, userId: string) {
   const plantName = formData.get('plantName') as string;
   const notes = formData.get('notes') as string;
   
-  if (!plantName || !notes) {
-    // In a real app with form validation, you'd return an error state.
-    console.error("Missing fields");
+  if (!plantName || !notes || !userId) {
+    console.error("Missing fields or userId");
+    // In a real app, you might want to throw an error here.
     return;
   }
   
-  // Simulate file upload and getting a URL
-  // In a real app, you would upload the file from formData.get('photo') to a cloud storage service.
-  const newEntry: JournalEntry = {
-    id: new Date().toISOString(),
-    plantName,
-    notes,
-    imageUrl: `https://picsum.photos/seed/${Math.random().toString(36).substring(7)}/600/400`,
-    imageHint: 'garden plant'
-  };
+  const firestore = getFirestoreInstance();
 
-  journalEntries.unshift(newEntry);
+  try {
+    const docRef = await addDoc(collection(firestore, "users", userId, "gardenEntries"), {
+      plantName,
+      notes,
+      // In a real app, you would handle file uploads and get a real photoURL
+      photoUrl: `https://picsum.photos/seed/${Math.random().toString(36).substring(7)}/600/400`,
+      createdDate: serverTimestamp(),
+    });
+    console.log("Document written with ID: ", docRef.id);
+  } catch (e) {
+    console.error("Error adding document: ", e);
+    // Handle the error appropriately
+  }
 
   revalidatePath('/');
 }

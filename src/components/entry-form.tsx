@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -10,13 +10,31 @@ import { saveEntry } from '@/app/actions';
 import { SubmitButton } from './submit-button';
 import { UploadCloud } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
+import { useUser, useAuth } from '@/firebase';
+import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 
 export function EntryForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const { toast } = useToast();
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
 
   const handleAction = async (formData: FormData) => {
-    await saveEntry(formData);
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be signed in to save an entry.",
+      });
+      return;
+    }
+    await saveEntry(formData, user.uid);
     toast({
       title: "Entry Saved!",
       description: `Your entry for "${formData.get('plantName')}" has been saved.`,
@@ -53,7 +71,7 @@ export function EntryForm() {
                 </label>
             </div> 
           </div>
-          <SubmitButton className="w-full text-lg py-6">
+          <SubmitButton className="w-full text-lg py-6" disabled={isUserLoading || !user}>
             Save Entry
           </SubmitButton>
         </form>

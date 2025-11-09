@@ -1,8 +1,11 @@
 
+import type { Timestamp } from 'firebase/firestore';
+
 export interface JournalEntry {
   id: string;
   plantName: string;
   notes: string;
-  imageUrl: string;
-  imageHint: string;
+  photoUrl: string;
+  imageHint?: string;
+  createdDate: Timestamp;
 }
