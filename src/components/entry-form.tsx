@@ -99,7 +99,7 @@ export function EntryForm() {
                           <p className="text-xs text-muted-foreground">PNG, JPG, GIF</p>
                       </div>
                     )}
-                    <Input ref={fileInputRef} id="photo-upload" name="photo-upload-input" type="file" className="hidden" accept="image/*" onChange={handleFileChange} required/>
+                    <Input ref={fileInputRef} id="photo-upload" type="file" className="hidden" accept="image/*" onChange={handleFileChange} required/>
                 </label>
             </div>
           </div>
