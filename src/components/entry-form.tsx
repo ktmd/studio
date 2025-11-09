@@ -65,36 +65,6 @@ export function EntryForm() {
     }
   }, [state, toast]);
   
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    
-    if (!user) {
-      toast({
-        variant: "destructive",
-        title: "Authentication Error",
-        description: "You must be signed in to save an entry.",
-      });
-      return;
-    }
-    if (!selectedFile || !preview) {
-        toast({
-            variant: "destructive",
-            title: "Missing Photo",
-            description: "Please select a photo to upload.",
-        });
-        return;
-    }
-
-    const formData = new FormData(event.currentTarget);
-    formData.append('userId', user.uid);
-    formData.append('photo', preview);
-    formData.append('photoName', selectedFile.name);
-    
-    formAction(formData);
-  };
-
-
   return (
     <Card className="w-full max-w-2xl mx-auto shadow-lg">
       <CardHeader>
@@ -102,7 +72,10 @@ export function EntryForm() {
         <CardDescription>Add a new plant to your garden journal.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
+        <form ref={formRef} action={formAction} className="space-y-6">
+           <input type="hidden" name="userId" value={user?.uid || ''} />
+           {preview && <input type="hidden" name="photo" value={preview} />}
+           {selectedFile && <input type="hidden" name="photoName" value={selectedFile.name} />}
           <div className="space-y-2">
             <Label htmlFor="plantName" className="text-lg">Plant Name</Label>
             <Input id="plantName" name="plantName" placeholder="e.g., Cherry Tomato" required />
