@@ -65,7 +65,10 @@ export function EntryForm() {
     }
   }, [state, toast]);
   
-  const formWithUser = (formData: FormData) => {
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    
     if (!user) {
       toast({
         variant: "destructive",
@@ -82,13 +85,15 @@ export function EntryForm() {
         });
         return;
     }
-    
+
+    const formData = new FormData(event.currentTarget);
     formData.append('userId', user.uid);
     formData.append('photo', preview);
     formData.append('photoName', selectedFile.name);
     
     formAction(formData);
   };
+
 
   return (
     <Card className="w-full max-w-2xl mx-auto shadow-lg">
@@ -97,7 +102,7 @@ export function EntryForm() {
         <CardDescription>Add a new plant to your garden journal.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form ref={formRef} action={formWithUser} className="space-y-6">
+        <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="plantName" className="text-lg">Plant Name</Label>
             <Input id="plantName" name="plantName" placeholder="e.g., Cherry Tomato" required />
