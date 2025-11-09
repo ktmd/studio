@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface GalleryProps {
-  entries: JournalEntry[];
+  entries: Omit<JournalEntry, 'id'>[];
   isLoading: boolean;
 }
 
@@ -41,8 +41,8 @@ export function Gallery({ entries, isLoading }: GalleryProps) {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-      {entries.map((entry) => (
-        <Card key={entry.id} className="overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 flex flex-col">
+      {entries.map((entry, index) => (
+        <Card key={index} className="overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 flex flex-col">
           <CardHeader>
             <CardTitle className="font-headline">{entry.plantName}</CardTitle>
           </CardHeader>

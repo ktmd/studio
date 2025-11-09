@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -10,20 +10,28 @@ import { saveEntry } from '@/app/actions';
 import { SubmitButton } from './submit-button';
 import { UploadCloud } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { useUser, useAuth } from '@/firebase';
-import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
+import { useUser } from '@/firebase';
+import Image from 'next/image';
 
 export function EntryForm() {
   const formRef = useRef<HTMLFormElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
-  const auth = useAuth();
+  const [preview, setPreview] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      initiateAnonymousSignIn(auth);
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setPreview(null);
     }
-  }, [user, isUserLoading, auth]);
+  };
 
   const handleAction = async (formData: FormData) => {
     if (!user) {
@@ -34,12 +42,25 @@ export function EntryForm() {
       });
       return;
     }
-    await saveEntry(formData, user.uid);
-    toast({
-      title: "Entry Saved!",
-      description: `Your entry for "${formData.get('plantName')}" has been saved.`,
-    });
-    formRef.current?.reset();
+    const result = await saveEntry(formData, user.uid);
+
+    if (result.success) {
+      toast({
+        title: "Entry Saved!",
+        description: `Your entry for "${formData.get('plantName')}" has been saved.`,
+      });
+      formRef.current?.reset();
+      setPreview(null);
+      if(fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    } else {
+       toast({
+        variant: "destructive",
+        title: "Uh oh! Something went wrong.",
+        description: result.error || "Could not save your entry.",
+      });
+    }
   };
 
   return (
@@ -60,16 +81,22 @@ export function EntryForm() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="photo" className="text-lg">Photo</Label>
-            <div className="flex items-center justify-center w-full">
-                <label htmlFor="photo" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-secondary hover:bg-muted">
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
-                        <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                        <p className="text-xs text-muted-foreground">PNG, JPG, GIF (MAX. 800x400px)</p>
-                    </div>
-                    <Input id="photo" name="photo" type="file" className="hidden" accept="image/*" />
+             <div className="flex items-center justify-center w-full">
+                <label htmlFor="photo" className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-secondary hover:bg-muted ${preview ? 'overflow-hidden' : ''}`}>
+                    {preview ? (
+                      <div className="relative w-full h-full">
+                        <Image src={preview} alt="Selected plant" fill className="object-cover" />
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                          <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
+                          <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
+                          <p className="text-xs text-muted-foreground">PNG, JPG, GIF</p>
+                      </div>
+                    )}
+                    <Input ref={fileInputRef} id="photo" name="photo" type="file" className="hidden" accept="image/*" onChange={handleFileChange} required/>
                 </label>
-            </div> 
+            </div>
           </div>
           <SubmitButton className="w-full text-lg py-6" disabled={isUserLoading || !user}>
             Save Entry

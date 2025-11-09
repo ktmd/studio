@@ -6,47 +6,55 @@ import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { getSdks } from '@/firebase';
 import { initializeApp, getApps } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 // This is a server-side action. We need to initialize the admin SDK to interact with Firestore.
-function getFirestoreInstance() {
+function getFirebaseInstances() {
   // Ensure Firebase is initialized
   if (!getApps().length) {
     initializeApp(firebaseConfig);
   }
-  // We can't use the client-side `useFirestore` hook here.
-  // We need to get the firestore instance for the server.
-  // The SDKs are initialized and memoized in the firebase/index.ts file, 
-  // but those are for the client.
-  const { firestore } = getSdks(getApps()[0]);
-  return firestore;
+  const app = getApps()[0];
+  const { firestore } = getSdks(app);
+  const storage = getStorage(app);
+  return { firestore, storage };
 }
 
 
 export async function saveEntry(formData: FormData, userId: string) {
   const plantName = formData.get('plantName') as string;
   const notes = formData.get('notes') as string;
+  const photo = formData.get('photo') as File;
   
-  if (!plantName || !notes || !userId) {
-    console.error("Missing fields or userId");
+  if (!plantName || !notes || !userId || !photo || photo.size === 0) {
+    console.error("Missing fields, userId or photo");
     // In a real app, you might want to throw an error here.
-    return;
+    return { success: false, error: "Missing required fields." };
   }
   
-  const firestore = getFirestoreInstance();
+  const { firestore, storage } = getFirebaseInstances();
 
   try {
+    // 1. Upload photo to Cloud Storage
+    const photoId = `${Date.now()}-${photo.name}`;
+    const storageRef = ref(storage, `users/${userId}/${photoId}`);
+    const uploadResult = await uploadBytes(storageRef, photo);
+    const photoUrl = await getDownloadURL(uploadResult.ref);
+
+    // 2. Save entry to Firestore
     const docRef = await addDoc(collection(firestore, "users", userId, "gardenEntries"), {
       plantName,
       notes,
-      // In a real app, you would handle file uploads and get a real photoURL
-      photoUrl: `https://picsum.photos/seed/${Math.random().toString(36).substring(7)}/600/400`,
+      photoUrl,
       createdDate: serverTimestamp(),
     });
     console.log("Document written with ID: ", docRef.id);
   } catch (e) {
     console.error("Error adding document: ", e);
     // Handle the error appropriately
+    return { success: false, error: (e as Error).message };
   }
 
   revalidatePath('/');
+  return { success: true };
 }

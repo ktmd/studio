@@ -4,22 +4,22 @@ import { Header } from '@/components/header';
 import { EntryForm } from '@/components/entry-form';
 import { Gallery } from '@/components/gallery';
 import { Separator } from '@/components/ui/separator';
-import { useCollection, useUser, useAuth, useMemoFirebase, useFirestore } from '@/firebase';
+import { useCollection, useUser, useFirestore, useMemoFirebase } from '@/firebase';
 import type { JournalEntry } from '@/lib/types';
 import { collection, query, orderBy } from 'firebase/firestore';
-import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 export default function Home() {
   const { user, isUserLoading } = useUser();
-  const auth = useAuth();
   const firestore = useFirestore();
+  const router = useRouter();
 
   useEffect(() => {
     if (!isUserLoading && !user) {
-      initiateAnonymousSignIn(auth);
+      router.push('/login');
     }
-  }, [user, isUserLoading, auth]);
+  }, [user, isUserLoading, router]);
 
   const entriesCollection = useMemoFirebase(() => {
     if (!user?.uid || !firestore) return null;
@@ -30,6 +30,14 @@ export default function Home() {
   }, [user?.uid, firestore]);
 
   const { data: entries, isLoading } = useCollection<Omit<JournalEntry, 'id'>>(entriesCollection);
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p>Loading...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-screen">

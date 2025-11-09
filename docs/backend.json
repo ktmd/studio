@@ -30,7 +30,6 @@
         }
       },
       "required": [
-        "id",
         "plantName",
         "notes",
         "photoUrl",
@@ -40,8 +39,7 @@
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
