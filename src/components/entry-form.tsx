@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
@@ -25,11 +26,13 @@ export function EntryForm() {
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
   const [preview, setPreview] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [state, formAction] = useActionState(saveEntry, initialState);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      setSelectedFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
         setPreview(reader.result as string);
@@ -37,6 +40,7 @@ export function EntryForm() {
       reader.readAsDataURL(file);
     } else {
       setPreview(null);
+      setSelectedFile(null);
     }
   };
 
@@ -48,6 +52,7 @@ export function EntryForm() {
       });
       formRef.current?.reset();
       setPreview(null);
+      setSelectedFile(null);
       if(fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -61,16 +66,28 @@ export function EntryForm() {
   }, [state, toast]);
   
   const formWithUser = (formData: FormData) => {
-    if (user) {
-      formData.append('userId', user.uid);
-      formAction(formData);
-    } else {
+    if (!user) {
       toast({
         variant: "destructive",
         title: "Authentication Error",
         description: "You must be signed in to save an entry.",
       });
+      return;
     }
+    if (!selectedFile || !preview) {
+        toast({
+            variant: "destructive",
+            title: "Missing Photo",
+            description: "Please select a photo to upload.",
+        });
+        return;
+    }
+    
+    formData.append('userId', user.uid);
+    formData.append('photo', preview);
+    formData.append('photoName', selectedFile.name);
+    
+    formAction(formData);
   };
 
   return (
@@ -90,9 +107,9 @@ export function EntryForm() {
             <Textarea id="notes" name="notes" placeholder="e.g., Planted on a sunny spot. Needs watering every 2 days." required rows={4} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="photo" className="text-lg">Photo</Label>
+            <Label htmlFor="photo-upload" className="text-lg">Photo</Label>
              <div className="flex items-center justify-center w-full">
-                <label htmlFor="photo" className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-secondary hover:bg-muted ${preview ? 'overflow-hidden' : ''}`}>
+                <label htmlFor="photo-upload" className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-secondary hover:bg-muted ${preview ? 'overflow-hidden' : ''}`}>
                     {preview ? (
                       <div className="relative w-full h-full">
                         <Image src={preview} alt="Selected plant" fill className="object-cover" />
@@ -104,7 +121,7 @@ export function EntryForm() {
                           <p className="text-xs text-muted-foreground">PNG, JPG, GIF</p>
                       </div>
                     )}
-                    <Input ref={fileInputRef} id="photo" name="photo" type="file" className="hidden" accept="image/*" onChange={handleFileChange} required/>
+                    <Input ref={fileInputRef} id="photo-upload" name="photo-upload-input" type="file" className="hidden" accept="image/*" onChange={handleFileChange} required/>
                 </label>
             </div>
           </div>

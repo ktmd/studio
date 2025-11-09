@@ -4,7 +4,7 @@
 import { revalidatePath } from 'next/cache'
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { getFirestore } from 'firebase/firestore';
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { getStorage, ref, uploadString, getDownloadURL } from "firebase/storage";
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
 
@@ -32,18 +32,20 @@ export async function saveEntry(prevState: any, formData: FormData) {
 
   const plantName = formData.get('plantName') as string;
   const notes = formData.get('notes') as string;
-  const photo = formData.get('photo') as File;
+  const photoDataUrl = formData.get('photo') as string;
+  const photoName = formData.get('photoName') as string;
+
   
-  if (!plantName || !notes || !photo || photo.size === 0) {
+  if (!plantName || !notes || !photoDataUrl || !photoName) {
     return { success: false, error: "Missing required fields." };
   }
   
 
   try {
-    // 1. Upload photo to Cloud Storage
-    const photoId = `${Date.now()}-${photo.name}`;
+    // 1. Upload photo to Cloud Storage from data URL
+    const photoId = `${Date.now()}-${photoName}`;
     const storageRef = ref(storage, `users/${userId}/${photoId}`);
-    const uploadResult = await uploadBytes(storageRef, photo);
+    const uploadResult = await uploadString(storageRef, photoDataUrl, 'data_url');
     const photoUrl = await getDownloadURL(uploadResult.ref);
 
     // 2. Save entry to Firestore
