@@ -5,12 +5,11 @@ import { revalidatePath } from 'next/cache'
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { getFirestore } from 'firebase/firestore';
 import { getStorage, ref, uploadString, getDownloadURL } from "firebase/storage";
-import { getApp, getApps, initializeApp } from 'firebase/app';
+import { getApps, initializeApp } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
 
-// This is a server-side action. We need to initialize the admin SDK to interact with Firestore.
+// Helper to initialize Firebase and get service instances for server-side actions.
 function getFirebaseInstances() {
-  // Ensure Firebase is initialized
   if (!getApps().length) {
     initializeApp(firebaseConfig);
   }
@@ -19,7 +18,6 @@ function getFirebaseInstances() {
   const storage = getStorage(app);
   return { firestore, storage };
 }
-
 
 export async function saveEntry(prevState: any, formData: FormData) {
   const { firestore, storage } = getFirebaseInstances();
