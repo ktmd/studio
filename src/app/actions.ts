@@ -43,7 +43,11 @@ export async function saveEntry(prevState: any, formData: FormData) {
     // 1. Upload photo to Cloud Storage from data URL
     const photoId = `${Date.now()}-${photoName}`;
     const storageRef = ref(storage, `users/${userId}/${photoId}`);
-    const uploadResult = await uploadString(storageRef, photoDataUrl, 'data_url');
+    
+    // Extract the Base64 part from the data URL
+    const base64Data = photoDataUrl.split(',')[1];
+    
+    const uploadResult = await uploadString(storageRef, base64Data, 'base64');
     const photoUrl = await getDownloadURL(uploadResult.ref);
 
     // 2. Save entry to Firestore
