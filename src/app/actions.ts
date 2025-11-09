@@ -5,10 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { getFirestore } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { headers } from 'next/headers';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
-import { getAuth } from 'firebase/auth';
 
 // This is a server-side action. We need to initialize the admin SDK to interact with Firestore.
 function getFirebaseInstances() {
@@ -19,19 +17,14 @@ function getFirebaseInstances() {
   const app = getApps()[0];
   const firestore = getFirestore(app);
   const storage = getStorage(app);
-  const auth = getAuth(app);
-  return { firestore, storage, auth };
+  return { firestore, storage };
 }
 
 
 export async function saveEntry(prevState: any, formData: FormData) {
-  const { firestore, storage, auth } = getFirebaseInstances();
+  const { firestore, storage } = getFirebaseInstances();
   
-  // This is a temporary workaround to get the user from the client
-  // In a real app, you'd get this from the session
-  const headersList = headers();
-  const userId = headersList.get('x-user-id');
-
+  const userId = formData.get('userId') as string;
 
   if (!userId) {
     return { success: false, error: "User not authenticated." };
