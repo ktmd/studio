@@ -1,0 +1,46 @@
+/**
+ * @description This ruleset enforces a strict user-ownership model for garden journal entries. Each user can only access their own entries.
+ * @dataStructure All data is nested under /users/{userId}/gardenEntries/{entryId}, ensuring clear ownership.
+ * @keySecurityDecisions Disallows listing all users.
+ * @denormalizationForAuthorization The data model inherently achieves authorization independence via path-based ownership.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Controls access to individual garden entries for each user.
+     * @path /users/{userId}/gardenEntries/{entryId}
+     * @allow (create) - User with ID 'user_abc' can create an entry under /users/user_abc/gardenEntries/entry_123 if the entry's `id` matches 'user_abc'.
+     * @allow (get, update, delete, list) - User with ID 'user_abc' can only access entries under the path /users/user_abc/gardenEntries/{entryId}.
+     * @deny (create, get, update, delete, list) - User with ID 'user_xyz' cannot access entries under /users/user_abc/gardenEntries/{entryId}.
+     * @principle Enforces document ownership for all operations within a user's data tree.
+     */
+    match /users/{userId}/gardenEntries/{entryId} {
+      // Helper function to check if the requesting user is the owner of the document.
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      // Helper function to check if the requesting user is the owner of the existing document.
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      // Allow a user to create a garden entry if they are the owner and the document id equals the user id
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+
+      // Allow a user to get their own garden entry
+      allow get: if isOwner(userId);
+
+      // Allow a user to list their own garden entries
+      allow list: if isOwner(userId);
+
+      // Allow a user to update their own garden entry if it exists and they are the owner. Enforce immutability on the id field.
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+
+      // Allow a user to delete their own garden entry if it exists and they are the owner
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
